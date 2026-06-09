@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ayekart EXIM — Import Operations Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;450;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E2A47; --ink-2:#15375E; --ink-3:#1E4670;
+    --surface:#EEF2F7; --card:#FFFFFF; --line:#E1E8F0; --line-2:#D2DCE8;
+    --text:#16273B; --muted:#5E718B; --faint:#90A0B5;
+    --azure:#2563A8; --azure-2:#3B83C6; --azure-soft:#E8F0FA;
+    --teal:#0C9BA4; --teal-soft:#E0F4F4;
+    --amber:#C9760B; --amber-soft:#FBEFDD;
+    --green:#2C7A45; --green-soft:#E4F1E7;
+    --red:#BF3B2F; --red-soft:#FAE5E2;
+    --r:12px; --r-sm:8px;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --disp:'Space Grotesk',-apple-system,system-ui,sans-serif;
+    --body:'Inter',-apple-system,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--body);background:var(--surface);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  h1,h2,h3,h4{font-family:var(--disp);margin:0;font-weight:600;letter-spacing:-.01em}
+  a{color:inherit}
+  button{font-family:inherit;cursor:pointer}
+
+  /* ---------- shell ---------- */
+  .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+  .side{background:linear-gradient(180deg,var(--ink) 0%,var(--ink-2) 100%);color:#CBD9EA;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .brand{padding:22px 22px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .brand .logo{display:flex;align-items:center;gap:10px}
+  .brand .mark{width:30px;height:30px;border-radius:8px;background:var(--teal);display:grid;place-items:center;color:#02343a;font-family:var(--disp);font-weight:700;font-size:16px;box-shadow:0 2px 10px rgba(12,155,164,.4)}
+  .brand .name{font-family:var(--disp);font-weight:700;font-size:16px;color:#fff;letter-spacing:.02em}
+  .brand .sub{font-size:11px;color:#7E94AE;margin-top:2px;letter-spacing:.06em;text-transform:uppercase}
+  nav{padding:14px 12px;flex:1;overflow:auto}
+  .nav-label{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:#64789A;padding:8px 12px 6px}
+  .nav-item{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;color:#B7C7DB;font-size:13.5px;font-weight:450;border:none;background:none;width:100%;text-align:left;margin-bottom:1px;transition:background .14s,color .14s}
+  .nav-item .ico{width:18px;height:18px;flex:none;opacity:.9}
+  .nav-item .idx{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:#5E7280}
+  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav-item.active{background:rgba(12,155,164,.16);color:#fff;box-shadow:inset 2px 0 0 var(--teal)}
+  .nav-item.active .ico{opacity:1}
+  .side-foot{padding:14px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#6F84A0}
+  .side-foot b{color:#AFC0D6;font-weight:600}
+
+  /* ---------- topbar ---------- */
+  .main{display:flex;flex-direction:column;min-width:0}
+  .topbar{background:var(--card);border-bottom:1px solid var(--line);padding:0 30px;height:62px;display:flex;align-items:center;gap:20px;position:sticky;top:0;z-index:20}
+  .ctr-select{display:flex;align-items:center;gap:11px}
+  .ctr-select .chip{display:flex;flex-direction:column}
+  .ctr-select .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+  .ctr-select .v{font-family:var(--disp);font-weight:600;font-size:15px;color:var(--ink)}
+  .ctr-pill{display:inline-flex;align-items:center;gap:7px;background:var(--azure-soft);color:var(--azure);font-weight:600;font-size:12.5px;padding:6px 12px;border-radius:20px;border:1px solid #CFE0F4}
+  .topbar .spacer{flex:1}
+  .day-track{display:flex;align-items:center;gap:14px}
+  .day-track .label{font-size:11px;color:var(--muted);text-align:right}
+  .day-track .big{font-family:var(--mono);font-weight:600;font-size:18px;color:var(--ink)}
+  .mini-bar{width:150px;height:7px;border-radius:6px;background:#E6ECF3;overflow:hidden}
+  .mini-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--azure-2))}
+  .avatar{width:34px;height:34px;border-radius:50%;background:var(--ink-3);color:#fff;display:grid;place-items:center;font-weight:600;font-size:12.5px}
+
+  /* ---------- canvas ---------- */
+  .canvas{padding:28px 30px 56px;max-width:1240px}
+  .screen{display:none;animation:fade .35s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .page-head{margin-bottom:22px}
+  .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:600;margin-bottom:7px}
+  .page-head h1{font-size:27px;color:var(--ink);line-height:1.15}
+  .page-head p{color:var(--muted);margin:7px 0 0;max-width:680px;font-size:13.5px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 2px rgba(16,40,71,.04)}
+  .card-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+  .card-h h3{font-size:15px;color:var(--ink)}
+  .card-h .sub{font-size:12px;color:var(--faint)}
+  .card-b{padding:20px}
+  .grid{display:grid;gap:18px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+
+  /* kpi */
+  .kpi{padding:17px 18px}
+  .kpi .k{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:6px}
+  .kpi .v{font-family:var(--mono);font-weight:600;font-size:25px;color:var(--ink);margin-top:8px;line-height:1}
+  .kpi .v small{font-size:14px;color:var(--muted);font-weight:500}
+  .kpi .d{font-size:12px;margin-top:7px;color:var(--muted)}
+  .kpi .d .up{color:var(--green);font-weight:600}
+  .kpi.accent{background:linear-gradient(135deg,var(--ink) 0%,var(--ink-3) 100%);border:none;color:#fff}
+  .kpi.accent .k{color:#8FA6C2}
+  .kpi.accent .v{color:#fff}
+  .kpi.accent .d{color:#A9BDD6}
+  .kpi.accent .d .up{color:#5BD6B0}
+
+  /* ---------- manifest rail (signature) ---------- */
+  .rail-card{padding:24px 26px 18px}
+  .rail{display:flex;align-items:flex-start;position:relative}
+  .rail::before{content:"";position:absolute;left:24px;right:24px;top:15px;height:2px;background:repeating-linear-gradient(90deg,var(--line-2) 0 7px,transparent 7px 13px)}
+  .stop{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;z-index:1;padding:0 4px}
+  .stop .node{width:30px;height:30px;border-radius:50%;background:#fff;border:2px solid var(--line-2);display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--faint);transition:.2s}
+  .stop.done .node{background:var(--green);border-color:var(--green);color:#fff}
+  .stop.active .node{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 0 0 5px var(--teal-soft);animation:pulse 2.4s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px var(--teal-soft)}50%{box-shadow:0 0 0 8px rgba(12,155,164,.12)}}
+  .stop .t{font-size:11.5px;font-weight:600;margin-top:10px;color:var(--ink);line-height:1.25}
+  .stop .day{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-top:3px}
+  .stop.active .t{color:var(--teal)}
+
+  /* gate timeline */
+  .tl{position:relative;padding-left:8px}
+  .tl-row{display:grid;grid-template-columns:54px 24px 1fr;gap:14px;align-items:start;padding:11px 0;position:relative}
+  .tl-row+.tl-row{border-top:1px solid var(--line)}
+  .tl-day{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;padding-top:1px}
+  .tl-dot{position:relative;display:flex;justify-content:center}
+  .tl-dot i{width:13px;height:13px;border-radius:50%;border:2px solid var(--line-2);background:#fff;margin-top:2px}
+  .tl-dot.done i{background:var(--green);border-color:var(--green)}
+  .tl-dot.active i{background:var(--teal);border-color:var(--teal);box-shadow:0 0 0 4px var(--teal-soft)}
+  .tl-dot::after{content:"";position:absolute;top:18px;bottom:-13px;width:2px;background:var(--line)}
+  .tl-row:last-child .tl-dot::after{display:none}
+  .tl-main .tt{font-weight:600;font-size:13.5px;color:var(--ink)}
+  .tl-main .ts{font-size:12px;color:var(--muted);margin-top:2px}
+
+  /* badges */
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;letter-spacing:.01em}
+  .b-done{background:var(--green-soft);color:var(--green)}
+  .b-active{background:var(--teal-soft);color:var(--teal)}
+  .b-wait{background:#EEF1F5;color:var(--muted)}
+  .b-warn{background:var(--amber-soft);color:var(--amber)}
+  .b-block{background:var(--red-soft);color:var(--red)}
+  .b-azure{background:var(--azure-soft);color:var(--azure)}
+  .dotmark{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+  /* tables */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);text-align:left;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--line)}
+  td{padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px}
+  tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:#FAFBFD}
+  tr.total td{font-weight:700;color:var(--ink);background:#F6F8FB;border-top:2px solid var(--line-2)}
+  tr.sub td{background:#FBFCFE}
+
+  /* docs */
+  .phase{border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px;overflow:hidden;background:var(--card)}
+  .phase-h{display:flex;align-items:center;gap:14px;padding:15px 18px;cursor:pointer;user-select:none}
+  .phase-h:hover{background:#FAFBFD}
+  .phase-num{width:30px;height:30px;border-radius:8px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:13px;flex:none}
+  .phase.done .phase-num{background:var(--green)}
+  .phase.active .phase-num{background:var(--teal)}
+  .phase-h .ti{flex:1}
+  .phase-h .ti b{font-family:var(--disp);font-size:14.5px;color:var(--ink);font-weight:600}
+  .phase-h .ti span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+  .gate{display:flex;align-items:center;gap:9px}
+  .gate .pg{width:120px;height:7px;border-radius:6px;background:#E9EEF4;overflow:hidden}
+  .gate .pg i{display:block;height:100%;background:var(--green);transition:width .35s}
+  .gate .gx{font-family:var(--mono);font-size:11.5px;color:var(--muted);width:38px;text-align:right}
+  .chev{transition:transform .2s;color:var(--faint)}
+  .phase.open .chev{transform:rotate(90deg)}
+  .phase-b{display:none;border-top:1px solid var(--line);padding:6px 18px 12px}
+  .phase.open .phase-b{display:block}
+  .doc{display:flex;align-items:center;gap:13px;padding:11px 0;border-bottom:1px dashed var(--line)}
+  .doc:last-child{border-bottom:none}
+  .doc .dico{width:32px;height:32px;border-radius:7px;background:var(--surface);display:grid;place-items:center;flex:none;color:var(--muted)}
+  .doc .dmain{flex:1}
+  .doc .dmain b{font-size:13px;font-weight:600;color:var(--text)}
+  .doc .dmain span{font-size:11.5px;color:var(--faint);display:block}
+  .btn{border:1px solid var(--line-2);background:#fff;color:var(--azure);font-weight:600;font-size:12px;padding:6px 13px;border-radius:7px;transition:.14s}
+  .btn:hover{background:var(--azure-soft);border-color:var(--azure)}
+  .btn:disabled{color:var(--faint);cursor:not-allowed;background:#F7F9FB;border-color:var(--line)}
+  .btn-primary{background:var(--azure);color:#fff;border-color:var(--azure)}
+  .btn-primary:hover{background:#1E5494}
+  .btn-ghost{border-color:transparent;background:transparent}
+  .lock-note{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--amber);background:var(--amber-soft);padding:8px 12px;border-radius:8px;margin-top:8px}
+
+  /* forex */
+  .tranche{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .tranche-h{padding:16px 18px;background:linear-gradient(135deg,#F7FAFD,#fff);border-bottom:1px solid var(--line)}
+  .tranche-h .pc{font-family:var(--disp);font-size:13px;color:var(--azure);font-weight:600}
+  .tranche-h .amt{font-family:var(--mono);font-size:23px;font-weight:600;color:var(--ink);margin-top:4px}
+  .tranche-h .amt small{font-size:13px;color:var(--muted)}
+  .tranche-b{padding:14px 18px}
+  .check{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:12.5px}
+  .check .cb{width:20px;height:20px;border-radius:6px;border:2px solid var(--line-2);display:grid;place-items:center;flex:none;color:#fff;font-size:11px}
+  .check.ok .cb{background:var(--green);border-color:var(--green)}
+  .check .cl{flex:1;color:var(--text)}
+  .check .cv{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+  .idpms{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:9px;background:var(--surface);margin-top:12px;font-size:12.5px}
+
+  /* engine inputs */
+  .inp-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 18px}
+  .field label{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:600;display:block;margin-bottom:5px}
+  .field .ig{display:flex;align-items:center;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;background:#fff;transition:.14s}
+  .field .ig:focus-within{border-color:var(--azure);box-shadow:0 0 0 3px var(--azure-soft)}
+  .field .ig .pre{padding:0 10px;color:var(--faint);font-size:12.5px;background:var(--surface);align-self:stretch;display:flex;align-items:center;border-right:1px solid var(--line)}
+  .field input{border:none;outline:none;padding:9px 11px;font-family:var(--mono);font-size:13.5px;width:100%;color:var(--ink);background:transparent}
+  .field .suf{padding:0 11px;color:var(--faint);font-size:12px}
+  .hint{font-size:11px;color:var(--amber);margin-top:4px}
+
+  .result-hero{background:linear-gradient(135deg,var(--ink),var(--ink-3));border-radius:var(--r);padding:22px;color:#fff;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .result-hero .blk{padding:0 6px}
+  .result-hero .k{font-size:11px;color:#8FA6C2;letter-spacing:.06em;text-transform:uppercase}
+  .result-hero .v{font-family:var(--mono);font-size:26px;font-weight:600;margin-top:6px}
+  .result-hero .v.teal{color:#4FE0CC}
+  .result-hero .v.green{color:#6FE39A}
+  .result-hero .blk+.blk{border-left:1px solid rgba(255,255,255,.12)}
+
+  /* distribution */
+  .splitbar{height:46px;border-radius:10px;overflow:hidden;display:flex;font-family:var(--disp);font-weight:600;color:#fff}
+  .splitbar .seg{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
+  .seg.delhi{background:linear-gradient(135deg,var(--azure),var(--azure-2))}
+  .seg.vashi{background:linear-gradient(135deg,var(--teal),#13B0B0)}
+  .order-card{border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .order-card .oh{padding:15px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+  .order-card .oh .rt{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;color:#fff;font-family:var(--disp);font-weight:700;flex:none}
+  .order-card .ob{padding:16px 18px;display:grid;gap:11px}
+  .meta{display:flex;justify-content:space-between;font-size:12.5px}
+  .meta .l{color:var(--muted)}
+  .meta .r{font-family:var(--mono);color:var(--ink);font-weight:500}
+  .coll-bar{height:9px;border-radius:6px;background:#E9EEF4;overflow:hidden}
+  .coll-bar i{display:block;height:100%;background:var(--green)}
+
+  /* chart */
+  .chart-wrap{padding:8px 4px}
+  .legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:6px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+  .note-strip{display:flex;gap:10px;align-items:flex-start;background:var(--azure-soft);border:1px solid #CFE0F4;border-radius:10px;padding:12px 15px;font-size:12.5px;color:#2A4A6E;margin-top:16px}
+  .note-strip.amber{background:var(--amber-soft);border-color:#EAD3AC;color:#7A5310}
+
+  .sec-gap{height:18px}
+  @media (max-width:980px){
+    .app{grid-template-columns:1fr}
+    .side{position:fixed;left:-260px;transition:left .25s;z-index:60;width:248px}
+    .side.show{left:0}
+    .g2,.g3,.g4,.inp-grid,.result-hero{grid-template-columns:1fr}
+    .rail{overflow-x:auto}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="logo">
+        <div class="mark">A</div>
+        <div>
+          <div class="name">Ayekart</div>
+          <div class="sub">EXIM Console</div>
+        </div>
+      </div>
+    </div>
+    <nav id="nav">
+      <div class="nav-label">Operations</div>
+      <button class="nav-item active" data-screen="overview">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l2-7 4 14 2-7h6"/></svg>
+        Cycle Tracker<span class="idx">01</span></button>
+      <button class="nav-item" data-screen="docs">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+        Document Vault<span class="idx">02</span></button>
+      <button class="nav-item" data-screen="cost">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h3"/></svg>
+        Landed Cost &amp; Duty<span class="idx">03</span></button>
+      <button class="nav-item" data-screen="forex">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h13l-3-3M21 17H8l3 3"/></svg>
+        Forex Remittances<span class="idx">04</span></button>
+      <button class="nav-item" data-screen="dist">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v6M12 9 6 13v8M12 9l6 4v8"/><circle cx="12" cy="3" r="0"/></svg>
+        Distribution<span class="idx">05</span></button>
+      <button class="nav-item" data-screen="pnl">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg>
+        P&amp;L &amp; Cash Flow<span class="idx">06</span></button>
+    </nav>
+    <div class="side-foot">
+      Container <b>IMP-001</b><br>23 T · Cold-Chain · JNPT
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost" style="display:none" id="burger">☰</button>
+      <div class="ctr-select">
+        <div class="ctr-pill"><span class="dotmark"></span> IMP-001</div>
+        <div class="chip">
+          <span class="k">Import Order</span>
+          <span class="v">Sun Valley Farms · CIF</span>
+        </div>
+      </div>
+      <div class="spacer" style="flex:1"></div>
+      <div class="day-track">
+        <div class="label">Cycle day<br><span class="big">25</span> / ~40</div>
+        <div class="mini-bar"><i style="width:62%"></i></div>
+      </div>
+      <div class="avatar">RK</div>
+    </header>
+
+    <div class="canvas">
+
+      <!-- ============ 01 CYCLE TRACKER ============ -->
+      <section class="screen on" id="screen-overview">
+        <div class="page-head">
+          <div class="eyebrow">Import Lifecycle</div>
+          <h1>Cycle Tracker — IMP-001</h1>
+          <p>One container, end to end: order through advance &amp; forex, origin inspection &amp; shipping, customs (BoE · duty · FSSAI), cold-room QC &amp; final payment, distribution &amp; collection, to cycle close.</p>
+        </div>
+
+        <!-- KPIs -->
+        <div class="grid g4" style="margin-bottom:18px">
+          <div class="card kpi"><div class="k">Boxes</div><div class="v">5,760</div><div class="d">23 T · 5,760 cartons</div></div>
+          <div class="card kpi"><div class="k">Capital deployed</div><div class="v">₹34.7<small>L</small></div><div class="d">Funded via Ayekart BNPL</div></div>
+          <div class="card kpi"><div class="k">Landed cost / box</div><div class="v">₹911</div><div class="d">Sell ₹1,100 · <span class="up">+₹189</span></div></div>
+          <div class="card kpi accent"><div class="k">Projected net profit</div><div class="v">₹8.24<small>L</small></div><div class="d"><span class="up">~13%</span> margin · on track</div></div>
+        </div>
+
+        <!-- Manifest rail (signature) -->
+        <div class="card rail-card" style="margin-bottom:18px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+            <h3 style="font-size:14px;color:var(--ink)">Voyage manifest</h3>
+            <span class="badge b-active"><span class="dotmark"></span> At customs clearance · JNPT</span>
+          </div>
+          <div class="rail">
+            <div class="stop done"><div class="node">✓</div><div class="t">Order &amp;<br>Advance</div><div class="day">D1–14</div></div>
+            <div class="stop done"><div class="node">✓</div><div class="t">Origin<br>Inspect &amp; Ship</div><div class="day">D14–17</div></div>
+            <div class="stop done"><div class="node">✓</div><div class="t">In Transit</div><div class="day">D17–24</div></div>
+            <div class="stop active"><div class="node">4</div><div class="t">Customs<br>Clearance</div><div class="day">D24–28</div></div>
+            <div class="stop"><div class="node">5</div><div class="t">Cold-Room<br>QC &amp; Final Pay</div><div class="day">D26–28</div></div>
+            <div class="stop"><div class="node">6</div><div class="t">Distribution<br>&amp; Sales</div><div class="day">D28–38</div></div>
+            <div class="stop"><div class="node">7</div><div class="t">Cycle<br>Close</div><div class="day">~D40</div></div>
+          </div>
+        </div>
+
+        <!-- gate timeline + side -->
+        <div class="grid" style="grid-template-columns:1.55fr 1fr">
+          <div class="card">
+            <div class="card-h"><h3>Gate timeline</h3><span class="sub">14 gates · nothing advances until its documents clear</span></div>
+            <div class="card-b" style="padding:6px 20px">
+              <div class="tl" id="gateTl"></div>
+            </div>
+          </div>
+          <div class="grid" style="align-content:start">
+            <div class="card">
+              <div class="card-h"><h3>Next action</h3></div>
+              <div class="card-b">
+                <div style="display:flex;gap:12px;align-items:flex-start">
+                  <div style="width:36px;height:36px;border-radius:9px;background:var(--teal-soft);color:var(--teal);display:grid;place-items:center;flex:none">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  </div>
+                  <div>
+                    <b style="font-size:13.5px">Await FSSAI lab NOC</b>
+                    <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted)">Sample drawn Day 24. NOC expected in 3–7 working days. Goods held in port CFS meanwhile.</p>
+                  </div>
+                </div>
+                <div class="lock-note" style="margin-top:14px">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                  Out-of-Charge gate locked until NOC + duty challan present.
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h3>Compliance pulse</h3></div>
+              <div class="card-b" style="display:grid;gap:11px">
+                <div class="meta"><span class="l">RMS channel</span><span class="r"><span class="badge b-warn">Yellow · doc check</span></span></div>
+                <div class="meta"><span class="l">Bill of Entry</span><span class="r"><span class="badge b-done">Assessed</span></span></div>
+                <div class="meta"><span class="l">Duty (BCD+SWS+IGST)</span><span class="r"><span class="badge b-done">Paid</span></span></div>
+                <div class="meta"><span class="l">FSSAI NOC</span><span class="r"><span class="badge b-active">Sampling</span></span></div>
+                <div class="meta"><span class="l">IDPMS</span><span class="r"><span class="badge b-warn">2 of 3 matched</span></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 02 DOCUMENT VAULT ============ -->
+      <section class="screen" id="screen-docs">
+        <div class="page-head">
+          <div class="eyebrow">Document Vault</div>
+          <h1>Documents &amp; checklist engine</h1>
+          <p>Each phase is gated on the documents it requires. A phase can&rsquo;t advance until its set is received and validated. Mark a document received to watch its gate fill — and the next phase unlock.</p>
+        </div>
+        <div class="grid g4" style="margin-bottom:18px">
+          <div class="card kpi"><div class="k">Documents on file</div><div class="v" id="docOnFile">—</div><div class="d" id="docTotal"></div></div>
+          <div class="card kpi"><div class="k">Phases cleared</div><div class="v" id="phasesCleared">—</div><div class="d">of 5 lifecycle phases</div></div>
+          <div class="card kpi"><div class="k">Open gate</div><div class="v" style="font-size:17px">Customs</div><div class="d">awaiting FSSAI NOC</div></div>
+          <div class="card kpi"><div class="k">One-time / port</div><div class="v">14<small>/14</small></div><div class="d">JNPT registration complete</div></div>
+        </div>
+        <div id="vault"></div>
+        <div class="note-strip">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          The 14-document importer registration dossier is a one-time, per-port prerequisite and is tracked separately from the per-shipment phase gates.
+        </div>
+      </section>
+
+      <!-- ============ 03 LANDED COST ============ -->
+      <section class="screen" id="screen-cost">
+        <div class="page-head">
+          <div class="eyebrow">Landed Cost &amp; Duty Engine</div>
+          <h1>Per-box &amp; per-container cost build-up</h1>
+          <p>The projection workbook, live. Adjust any input and the build-up, cost per box, margin and per-container P&amp;L recompute instantly. Duty is computed by HSN; IGST is shown as ITC-creditable and excluded from cost.</p>
+        </div>
+        <div class="grid" style="grid-template-columns:340px 1fr">
+          <div class="card" style="align-self:start">
+            <div class="card-h"><h3>Inputs</h3><span class="sub">master-data</span></div>
+            <div class="card-b">
+              <div class="inp-grid">
+                <div class="field"><label>Boxes</label><div class="ig"><input id="i_boxes" value="5760"></div></div>
+                <div class="field"><label>FX ₹ / USD</label><div class="ig"><span class="pre">₹</span><input id="i_fx" value="94"></div></div>
+                <div class="field" style="grid-column:1/3"><label>Purchase price / box</label><div class="ig"><span class="pre">₹</span><input id="i_pp" value="507.60"></div></div>
+                <div class="field"><label>BCD %</label><div class="ig"><input id="i_bcd" value="0"><span class="suf">%</span></div></div>
+                <div class="field"><label>IGST %</label><div class="ig"><input id="i_igst" value="5"><span class="suf">%</span></div></div>
+                <div class="field"><label>Cold-room days</label><div class="ig"><input id="i_cr" value="10"></div></div>
+                <div class="field"><label>Sell price / box</label><div class="ig"><span class="pre">₹</span><input id="i_sp" value="1100"></div></div>
+              </div>
+              <div class="hint" id="bcdHint">⚠ Set BCD per HSN — confirm rate with CHA before pricing.</div>
+            </div>
+          </div>
+
+          <div style="display:grid;gap:18px;align-content:start">
+            <div class="result-hero">
+              <div class="blk"><div class="k">Cost / box</div><div class="v teal" id="r_cpb">₹911</div></div>
+              <div class="blk"><div class="k">Total landed cost</div><div class="v" id="r_total">₹52.5L</div></div>
+              <div class="blk"><div class="k">Margin / box</div><div class="v green" id="r_profit">+₹189</div></div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h3>Cost build-up</h3><span class="sub" id="r_perctr"></span></div>
+              <div class="card-b" style="padding:4px 6px 8px">
+                <table>
+                  <thead><tr><th>Cost element</th><th>Basis</th><th class="num">Amount</th><th class="num">/ box</th><th class="num">% cost</th></tr></thead>
+                  <tbody id="costRows"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-h"><h3>Duty computation</h3><span class="sub">by HSN · IGST creditable</span></div>
+              <div class="card-b" style="padding:4px 6px 8px">
+                <table>
+                  <thead><tr><th>Component</th><th>Applied on</th><th class="num">Amount</th><th>In cost?</th></tr></thead>
+                  <tbody id="dutyRows"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 04 FOREX ============ -->
+      <section class="screen" id="screen-forex">
+        <div class="page-head">
+          <div class="eyebrow">Forex Remittances</div>
+          <h1>Supplier tranches &amp; statutory artefacts</h1>
+          <p>Three milestone remittances against the import order. A tranche can&rsquo;t be released until Form 15CB (CA) and 15CA (filed) are in place; every payment is matched to the Bill of Entry in IDPMS at closure.</p>
+        </div>
+        <div class="grid g4" style="margin-bottom:18px">
+          <div class="card kpi"><div class="k">Supplier total</div><div class="v">₹29.2<small>L</small></div><div class="d">$31,104 @ ₹94</div></div>
+          <div class="card kpi"><div class="k">Remitted</div><div class="v" id="fx_remitted">₹21.9<small>L</small></div><div class="d" id="fx_rempct">75% of supplier value</div></div>
+          <div class="card kpi"><div class="k">Split</div><div class="v" style="font-size:18px">50 / 25 / 25</div><div class="d">order · docking · QC</div></div>
+          <div class="card kpi"><div class="k">IDPMS</div><div class="v" id="fx_idpms" style="font-size:18px">2 / 3</div><div class="d">matched to BoE</div></div>
+        </div>
+        <div class="grid g3" id="tranches"></div>
+        <div class="note-strip amber">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;margin-top:1px"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          Split source check: the SOP &amp; Inputs sheet state 50/25/25, while the workbook&rsquo;s Supplier Payment Summary shows 50/30/20. Tranche % is master-data — confirm before go-live.
+        </div>
+      </section>
+
+      <!-- ============ 05 DISTRIBUTION ============ -->
+      <section class="screen" id="screen-dist">
+        <div class="page-head">
+          <div class="eyebrow">Distribution</div>
+          <h1>Split the container into destination sub-orders</h1>
+          <p>One cleared container fans out into destination allocations. Each becomes a normal Ayekart sell-side order with its own delivery challan, e-way bill and collection — nothing bespoke downstream.</p>
+        </div>
+        <div class="card" style="margin-bottom:18px">
+          <div class="card-h"><h3>Allocation · 5,760 boxes / 23 T</h3><span class="sub">Delhi 56.5% · Vashi 43.5%</span></div>
+          <div class="card-b">
+            <div class="splitbar">
+              <div class="seg delhi" style="flex:0 0 56.5%">Delhi · 3,256 boxes · 13 T</div>
+              <div class="seg vashi" style="flex:0 0 43.5%">Vashi · 2,504 · 10 T</div>
+            </div>
+          </div>
+        </div>
+        <div class="grid g2" id="subOrders"></div>
+        <div class="note-strip">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;margin-top:1px"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          Each sub-order inherits the parent import order&rsquo;s landed cost for margin tracking; buyer collection and any wastage Credit Notes post against the sub-order, not the import.
+        </div>
+      </section>
+
+      <!-- ============ 06 P&L + CASHFLOW ============ -->
+      <section class="screen" id="screen-pnl">
+        <div class="page-head">
+          <div class="eyebrow">Per-container P&amp;L &amp; Cash Flow</div>
+          <h1>Single-container economics</h1>
+          <p>Profit &amp; loss for IMP-001 with the day-by-day cash position across the ~40-day cycle: outflows from advance to final payment, the single revenue inflow, and peak capital deployed.</p>
+        </div>
+        <div class="grid g4" style="margin-bottom:18px">
+          <div class="card kpi"><div class="k">Revenue</div><div class="v">₹63.4<small>L</small></div><div class="d">5,760 × ₹1,100</div></div>
+          <div class="card kpi"><div class="k">Total cost</div><div class="v">₹55.1<small>L</small></div><div class="d">incl. overheads &amp; finance</div></div>
+          <div class="card kpi accent"><div class="k">Net profit</div><div class="v">₹8.24<small>L</small></div><div class="d"><span class="up">12.99%</span> net margin</div></div>
+          <div class="card kpi"><div class="k">Peak capital</div><div class="v">₹34.7<small>L</small></div><div class="d">around Day 26</div></div>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1.15fr">
+          <div class="card">
+            <div class="card-h"><h3>Profit &amp; loss</h3><span class="sub">single container</span></div>
+            <div class="card-b" style="padding:4px 6px 8px">
+              <table>
+                <tbody id="pnlRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>Cash-flow timeline</h3><span class="sub">~40-day cycle</span></div>
+            <div class="card-b">
+              <div class="chart-wrap" id="cfChart"></div>
+              <div class="legend">
+                <span><i style="background:var(--red)"></i>Outflow</span>
+                <span><i style="background:var(--green)"></i>Inflow</span>
+                <span><i style="background:var(--azure)"></i>Cumulative deployed</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="note-strip amber">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;margin-top:1px"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          Figures follow the workbook&rsquo;s P&amp;L Summary (HR+Management ₹7.5L, cost of money ₹60.4k). The Cost Breakdown sheet uses ₹5L HR / ₹45.4k finance for the ₹911 cost-per-box; both resolve to ~₹8.2L net (~13%).
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const INR = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const L = n => '₹' + (n/100000).toFixed(n>=1000000?1:2) + 'L';
+
+/* ---------- nav ---------- */
+document.querySelectorAll('.nav-item').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const s=b.dataset.screen;
+    document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));
+    document.getElementById('screen-'+s).classList.add('on');
+    document.querySelector('.canvas').scrollTo({top:0});
+    window.scrollTo({top:0,behavior:'smooth'});
+    document.getElementById('side').classList.remove('show');
+  });
+});
+document.getElementById('burger').onclick=()=>document.getElementById('side').classList.toggle('show');
+
+/* ---------- 01 gate timeline ---------- */
+const gates=[
+  ['D1','Order confirmed & PO issued','Price, qty, CIF, 50/25/25 split agreed','done'],
+  ['D2','50% advance remitted','15CA/CB filed · SWIFT advice received','done'],
+  ['D14','Pre-shipment inspection','SGS certificate passed','done'],
+  ['D15','25% docking + freight paid','Container sealed · BL issued by Maersk','done'],
+  ['D17','Vessel sailed','Tracking live · CHA drafting BoE','done'],
+  ['D24','Arrived JNPT · BoE filed','RMS → Yellow (doc check)','done'],
+  ['D24','Duty paid','BCD + SWS + IGST · challan generated','done'],
+  ['D24','FSSAI sampling','Lab test · NOC in 3–7 days','active'],
+  ['D27','Out-of-Charge','Locked — needs NOC','wait'],
+  ['D27','Goods into cold room','Entry slip · daily metering starts','wait'],
+  ['D27','Internal QC sign-off','Count · grading · temp log','wait'],
+  ['D28','25% final payment','On QC pass · close IDPMS','wait'],
+  ['D28','Dispatch Delhi + Vashi','Challans · e-way bills','wait'],
+  ['D38','Boxes sold · cycle closes','Revenue collected · P&L realised','wait'],
+];
+document.getElementById('gateTl').innerHTML=gates.map(g=>`
+  <div class="tl-row">
+    <div class="tl-day">${g[0]}</div>
+    <div class="tl-dot ${g[3]}"><i></i></div>
+    <div class="tl-main">
+      <div class="tt">${g[1]} ${g[3]==='active'?'<span class="badge b-active" style="margin-left:6px"><span class="dotmark"></span>in progress</span>':g[3]==='wait'?'<span class="badge b-wait" style="margin-left:6px">pending</span>':'<span class="badge b-done" style="margin-left:6px">✓ cleared</span>'}</div>
+      <div class="ts">${g[2]}</div>
+    </div>
+  </div>`).join('');
+
+/* ---------- 02 document vault ---------- */
+const phases=[
+  {n:1,t:'Order & Advance Payment',d:'Day 1–14',st:'done',docs:[
+    ['Purchase Order','You — issued to supplier',1],
+    ['Form 15CA + 15CB','You + CA — before remittance',1],
+    ['SWIFT remittance advice (50%)','AD Bank',1],
+    ['Proforma invoice','Supplier',1]]},
+  {n:2,t:'Origin: Inspection & Shipping',d:'Day 14–17',st:'done',docs:[
+    ['Inspection certificate (SGS)','Third-party inspector',1],
+    ['Commercial invoice','Supplier',1],
+    ['Packing list','Supplier',1],
+    ['Certificate of Origin','Chamber of Commerce',1],
+    ['Phytosanitary certificate','Origin agri dept.',1],
+    ['Bill of Lading (3 originals)','Shipping line',1],
+    ['SWIFT advice (25% docking)','AD Bank',1]]},
+  {n:3,t:'Customs Clearance — India',d:'Day 24–28',st:'active',docs:[
+    ['Bill of Entry (assessed)','CHA · ICEGATE',1],
+    ['Duty challan (BCD+SWS+IGST)','ICEGATE / bank',1],
+    ['Delivery Order','Shipping line',1],
+    ['Examination report (Yellow)','Customs officer',1],
+    ['FSSAI test report + NOC','Notified lab',0],
+    ['Out-of-Charge order','Customs officer',0]]},
+  {n:4,t:'Storage, QC & Final Payment',d:'Day 26–28',st:'wait',docs:[
+    ['Cold-room entry slip','Cold storage',0],
+    ['Internal QC report','You',0],
+    ['SWIFT advice (25% final)','AD Bank',0],
+    ['IDPMS closure confirmation','AD Bank',0]]},
+  {n:5,t:'Distribution & Sales',d:'Day 28–38',st:'wait',docs:[
+    ['Delivery challans','You',0],
+    ['E-way bills','GSTN',0],
+    ['GST sales invoices','You',0],
+    ['Lorry receipts / POD','Transporter',0]]},
+];
+function renderVault(){
+  const el=document.getElementById('vault'); let total=0,have=0,cleared=0;
+  el.innerHTML=phases.map((p,pi)=>{
+    const got=p.docs.filter(d=>d[2]).length; total+=p.docs.length; have+=got;
+    const full=got===p.docs.length; if(full)cleared++;
+    const pct=Math.round(got/p.docs.length*100);
+    const cls=full?'done':(p.st==='active'?'active':(p.st==='done'?'done':''));
+    return `<div class="phase ${cls} ${p.st==='active'?'open':''}" data-p="${pi}">
+      <div class="phase-h" onclick="togglePhase(${pi})">
+        <div class="phase-num">${full?'✓':p.n}</div>
+        <div class="ti"><b>${p.t}</b><span>${p.d}</span></div>
+        <div class="gate"><div class="pg"><i style="width:${pct}%"></i></div><div class="gx">${got}/${p.docs.length}</div></div>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+      </div>
+      <div class="phase-b">
+        ${p.docs.map((d,di)=>`<div class="doc">
+          <div class="dico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>
+          <div class="dmain"><b>${d[0]}</b><span>${d[1]}</span></div>
+          ${d[2]?'<span class="badge b-done">✓ on file</span>':`<button class="btn" onclick="markDoc(${pi},${di},event)">Mark received</button>`}
+        </div>`).join('')}
+        ${!full?`<div class="lock-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Gate locked — ${p.docs.length-got} document(s) outstanding before this phase clears.</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('docOnFile').textContent=have;
+  document.getElementById('docTotal').textContent='of '+total+' required';
+  document.getElementById('phasesCleared').innerHTML=cleared+'<small>/5</small>';
+}
+function togglePhase(i){document.querySelectorAll('.phase')[i].classList.toggle('open');}
+function markDoc(pi,di,e){e.stopPropagation();phases[pi].docs[di][2]=1;renderVault();document.querySelectorAll('.phase')[pi].classList.add('open');}
+renderVault();
+
+/* ---------- 03 landed cost engine ---------- */
+const v=id=>parseFloat(document.getElementById(id).value)||0;
+function recompute(){
+  const boxes=v('i_boxes'), fx=v('i_fx'), pp=v('i_pp'), bcd=v('i_bcd')/100, igst=v('i_igst')/100, crd=v('i_cr'), sp=v('i_sp');
+  const purchase=boxes*pp;
+  const crossborder=84600, inspection=63920, freight=846000, cf=120000, qclab=30000, portreg=10000;
+  const coldroom=crd*10000, transport=115000;
+  const revenue=boxes*sp;
+  const wastage=revenue*0.02;
+  const hr=500000, other=282000;
+  // duty
+  const cif=purchase+freight+cf; // CIF base for demo
+  const bcdAmt=cif*bcd, sws=bcdAmt*0.10, igstAmt=(cif+bcdAmt+sws)*igst;
+  const dutyInCost=bcdAmt+sws; // IGST creditable, excluded
+  // cost of money — day-weighted on capital deployed, exactly as the workbook's timeline does
+  const sched=[
+    [purchase*0.5,37],[inspection,24],[purchase*0.25,23],
+    [freight+cf+crossborder+portreg,21],[qclab,14],[purchase*0.25,12],
+    [coldroom,11],[transport,10]
+  ];
+  const com=sched.reduce((s,o)=>s+o[0]*o[1],0)*0.15/365;
+  const subtotal=purchase+crossborder+inspection+freight+cf+qclab+portreg+coldroom+transport+wastage+hr+other+dutyInCost;
+  const total=subtotal+com;
+  const cpb=total/boxes;
+  const marginBox=sp-cpb;
+  const marginPct=marginBox/cpb*100;
+
+  const rows=[
+    ['Purchase value','Boxes × price/box',purchase],
+    ['Cross-border charges','Per container',crossborder],
+    ['Pre-shipment inspection','Per container',inspection],
+    ['Freight + insurance','Per container',freight],
+    ['C&F + port charges','Per container',cf],
+    ['QC & lab','Per container',qclab],
+    ['Port registration','One-time',portreg],
+    ['Basic Customs Duty','% of CIF',bcdAmt],
+    ['Social Welfare Surcharge','10% of BCD',sws],
+    ['Cold-room storage',crd+' days × ₹10,000',coldroom],
+    ['Transport (Delhi+Vashi)','Per route',transport],
+    ['Wastage & shrinkage','2% of revenue',wastage],
+    ['HR + management','Per cycle',hr],
+    ['Other overheads','Per cycle',other],
+    ['Cost of money','15% p.a. on capital',com],
+  ];
+  document.getElementById('costRows').innerHTML=rows.map(r=>`
+    <tr><td>${r[0]}</td><td style="color:var(--muted);font-size:12px">${r[1]}</td>
+    <td class="num">${INR(r[2])}</td><td class="num" style="color:var(--muted)">₹${(r[2]/boxes).toFixed(0)}</td>
+    <td class="num" style="color:var(--faint)">${(r[2]/total*100).toFixed(1)}%</td></tr>`).join('')
+    + `<tr class="total"><td>Total landed cost</td><td></td><td class="num">${INR(total)}</td><td class="num">₹${cpb.toFixed(0)}</td><td class="num">100%</td></tr>`;
+
+  document.getElementById('dutyRows').innerHTML=[
+    ['Basic Customs Duty (BCD)','CIF value',bcdAmt,'Yes'],
+    ['Social Welfare Surcharge','10% of BCD',sws,'Yes'],
+    ['IGST on import','CIF+BCD+SWS',igstAmt,'No — ITC'],
+  ].map(d=>`<tr><td>${d[0]}</td><td style="color:var(--muted);font-size:12px">${d[1]}</td><td class="num">${INR(d[2])}</td><td>${d[3]==='Yes'?'<span class="badge b-warn">in cost</span>':'<span class="badge b-done">creditable</span>'}</td></tr>`).join('');
+
+  document.getElementById('r_cpb').textContent='₹'+cpb.toFixed(0);
+  document.getElementById('r_total').textContent=L(total);
+  document.getElementById('r_profit').innerHTML='+₹'+marginBox.toFixed(0)+' <span style="font-size:14px;color:#A9BDD6">· '+marginPct.toFixed(1)+'% on cost</span>';
+  document.getElementById('r_perctr').textContent='IGST ITC ₹'+Math.round(igstAmt).toLocaleString('en-IN')+' recoverable';
+  document.getElementById('bcdHint').style.display = bcd===0 ? 'block':'none';
+}
+document.querySelectorAll('#screen-cost input').forEach(i=>i.addEventListener('input',recompute));
+recompute();
+
+/* ---------- 04 forex tranches ---------- */
+const tr=[
+  {pc:'Tranche 1 · 50% advance',amt:1461888,usd:15552,when:'Day 1 · order confirmation',status:'remitted',
+   checks:[['Form 15CB (CA issued)',1,'CA-2291'],['Form 15CA (filed)',1,'ACK 7741'],['SWIFT / TT advice',1,'MSC-0512'],['IDPMS matched to BoE',1,'BoE 8841']]},
+  {pc:'Tranche 2 · 25% docking',amt:730944,usd:7776,when:'Day 15 · container at origin',status:'remitted',
+   checks:[['Form 15CB (CA issued)',1,'CA-2318'],['Form 15CA (filed)',1,'ACK 7902'],['SWIFT / TT advice',1,'MSC-0530'],['IDPMS matched to BoE',1,'BoE 8841']]},
+  {pc:'Tranche 3 · 25% final',amt:730944,usd:7776,when:'Day 28 · on QC pass',status:'ready',
+   checks:[['Form 15CB (CA issued)',1,'CA-2330'],['Form 15CA (filed)',1,'ACK 8014'],['SWIFT / TT advice',0,'awaiting release'],['IDPMS matched to BoE',0,'on closure']]},
+];
+function renderForex(){
+  document.getElementById('tranches').innerHTML=tr.map((t,i)=>{
+    const cleared=t.checks.filter(c=>c[0].startsWith('Form')||c[0].startsWith('SWIFT')?true:false);
+    const canRelease=t.checks[0][1]&&t.checks[1][1];
+    const st = t.status==='remitted'?'<span class="badge b-done">✓ Remitted</span>':(canRelease?'<span class="badge b-azure">Ready to release</span>':'<span class="badge b-block">15CA/CB pending</span>');
+    return `<div class="tranche">
+      <div class="tranche-h">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="pc">${t.pc}</span>${st}</div>
+        <div class="amt">${INR(t.amt)} <small>· $${t.usd.toLocaleString('en-IN')}</small></div>
+        <div style="font-size:11.5px;color:var(--faint);margin-top:3px">${t.when}</div>
+      </div>
+      <div class="tranche-b">
+        ${t.checks.map(c=>`<div class="check ${c[1]?'ok':''}">
+          <div class="cb">${c[1]?'✓':''}</div><div class="cl">${c[0]}</div><div class="cv">${c[2]}</div></div>`).join('')}
+        ${t.status==='ready'
+          ? `<button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="release(${i})" ${canRelease?'':'disabled'}>Release final remittance</button>`
+          : `<div class="idpms"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 6v6a8 8 0 1 1-8-8"/></svg> Settled &amp; matched in IDPMS</div>`}
+      </div></div>`;
+  }).join('');
+}
+function release(i){
+  tr[i].checks[2][1]=1; tr[i].checks[2][2]='MSC-0561';
+  tr[i].checks[3][1]=1; tr[i].checks[3][2]='BoE 8841';
+  tr[i].status='remitted';
+  document.getElementById('fx_remitted').textContent='₹29.2L';
+  document.getElementById('fx_rempct').textContent='100% of supplier value';
+  document.getElementById('fx_idpms').textContent='3 / 3';
+  renderForex();
+}
+renderForex();
+
+/* ---------- 05 distribution ---------- */
+const subs=[
+  {city:'Delhi',cls:'delhi',code:'SALE-DEL-014',boxes:3256,ton:13,transit:'2–3 days transit',
+   rev:3581600,collected:0.42,buyers:'4 buyers · BNPL + advance',challan:'DC-DEL-014',eway:'EWB 7711…'},
+  {city:'Mumbai / Vashi',cls:'vashi',code:'SALE-VSH-014',boxes:2504,ton:10,transit:'Same-day reach',
+   rev:2754400,collected:0.66,buyers:'3 buyers · advance',challan:'DC-VSH-014',eway:'EWB 7712…'},
+];
+document.getElementById('subOrders').innerHTML=subs.map(s=>`
+  <div class="order-card">
+    <div class="oh">
+      <div class="rt seg ${s.cls}" style="border-radius:9px">${s.city[0]}</div>
+      <div style="flex:1"><b style="font-family:var(--disp);font-size:14.5px;color:var(--ink)">${s.city}</b>
+        <div style="font-size:12px;color:var(--muted)" class="mono">${s.code}</div></div>
+      <span class="badge b-azure">Sell-side order</span>
+    </div>
+    <div class="ob">
+      <div class="meta"><span class="l">Allocation</span><span class="r">${s.boxes.toLocaleString('en-IN')} boxes · ${s.ton} T</span></div>
+      <div class="meta"><span class="l">Sell value @ ₹1,100</span><span class="r">${INR(s.rev)}</span></div>
+      <div class="meta"><span class="l">Logistics</span><span class="r" style="font-weight:400;color:var(--muted)">${s.transit}</span></div>
+      <div class="meta"><span class="l">Challan / e-way</span><span class="r">${s.challan} · ${s.eway}</span></div>
+      <div style="margin-top:4px">
+        <div class="meta" style="margin-bottom:5px"><span class="l">Collection · ${s.buyers}</span><span class="r">${Math.round(s.collected*100)}% · ${INR(s.rev*s.collected)}</span></div>
+        <div class="coll-bar"><i style="width:${s.collected*100}%"></i></div>
+      </div>
+    </div>
+  </div>`).join('');
+
+/* ---------- 06 P&L ---------- */
+const pnl=[
+  ['Revenue','',6336000,'rev'],
+  ['Less: Purchase cost','COGS',-2923776,''],
+  ['Gross profit','',3412224,'gp'],
+  ['Less: Cross-border','Logistics',-84600,''],
+  ['Less: Pre-shipment inspection','Logistics',-63920,''],
+  ['Less: Freight','Logistics',-846000,''],
+  ['Less: C&F + QC + port','Logistics',-150000,''],
+  ['Less: Port registration','Logistics',-10000,''],
+  ['Less: Cold room','Storage',-100000,''],
+  ['Less: Transport (Delhi+Vashi)','Transport',-115000,''],
+  ['Less: Wastage & shrinkage','Sales',-126720,''],
+  ['Less: HR + management','Overhead',-750000,''],
+  ['Less: Other overheads','Overhead',-282000,''],
+  ['Less: Cost of money','Finance',-60402,''],
+  ['Net profit','',823582,'np'],
+];
+document.getElementById('pnlRows').innerHTML=pnl.map(r=>{
+  const big=r[3]==='np'||r[3]==='gp'||r[3]==='rev';
+  const color=r[3]==='np'?'var(--green)':(r[2]<0?'var(--red)':'var(--ink)');
+  return `<tr class="${big?'total':''}" ${r[3]==='np'?'style="background:var(--green-soft)"':''}>
+    <td style="${big?'font-weight:700':''}">${r[0]}</td>
+    <td style="color:var(--faint);font-size:11px">${r[1]}</td>
+    <td class="num" style="color:${color};${big?'font-weight:700':''}">${r[2]<0?'−':''}${INR(Math.abs(r[2]))}</td></tr>`;
+}).join('');
+
+/* cash-flow SVG chart */
+(function(){
+  const flows=[
+    {d:1,label:'Advance',out:1461888},
+    {d:14,label:'Inspect',out:63920},
+    {d:15,label:'Docking',out:730944},
+    {d:17,label:'Freight',out:1060600},
+    {d:24,label:'Port/QC',out:150000},
+    {d:26,label:'Final',out:730944},
+    {d:28,label:'Dispatch',out:115000},
+    {d:38,label:'Sales',in:6336000},
+  ];
+  const W=560,H=310,padL=20,padR=20,padT=18,padB=58;
+  const days=40;
+  // cumulative deployed
+  let cum=0; const cumPts=[];
+  flows.forEach(f=>{cum+=(f.out||0); if(f.in)cum-=f.in; cumPts.push({d:f.d,cum});});
+  const maxOut=Math.max(...flows.map(f=>f.out||0));
+  const maxIn=6336000;
+  const innerW=W-padL-padR, innerH=H-padT-padB;
+  const x=d=>padL+(d/days)*innerW;
+  const baseY=padT+innerH*0.62;
+  const outScale=(innerH*0.5)/maxIn;
+  let bars='';
+  flows.forEach(f=>{
+    const bx=x(f.d)-9;
+    if(f.out){const h=Math.max(4,f.out*outScale);bars+=`<rect x="${bx}" y="${baseY}" width="18" height="${h}" rx="2" fill="var(--red)" opacity=".85"/>`;}
+    if(f.in){const h=f.in*outScale;bars+=`<rect x="${bx}" y="${baseY-h}" width="18" height="${h}" rx="2" fill="var(--green)" opacity=".9"/>`;}
+    bars+=`<g transform="rotate(-34 ${x(f.d)} ${H-30})"><text x="${x(f.d)}" y="${H-30}" font-size="9.5" fill="var(--muted)" text-anchor="end" font-family="var(--mono)">D${f.d} ${f.label}</text></g>`;
+  });
+  // cumulative line (scaled to its own max)
+  const maxCum=Math.max(...cumPts.map(p=>p.cum));
+  const cy=c=>padT+ (1-c/maxCum)*innerH*0.55 + 4;
+  let path=''; cumPts.forEach((p,i)=>{path+=(i?'L':'M')+x(p.d)+' '+cy(p.cum)+' ';});
+  const dots=cumPts.map(p=>`<circle cx="${x(p.d)}" cy="${cy(p.cum)}" r="3" fill="var(--azure)"/>`).join('');
+  document.getElementById('cfChart').innerHTML=`
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="overflow:visible">
+      <line x1="${padL}" y1="${baseY}" x2="${W-padR}" y2="${baseY}" stroke="var(--line-2)" stroke-width="1"/>
+      ${bars}
+      <path d="${path}" fill="none" stroke="var(--azure)" stroke-width="2"/>
+      ${dots}
+      <text x="${x(38)}" y="${baseY-6336000*outScale-8}" font-size="10" fill="var(--green)" text-anchor="middle" font-family="var(--mono)" font-weight="600">+₹63.4L</text>
+      <text x="${x(26)}" y="${cy(maxCum)-9}" font-size="9.5" fill="var(--azure)" text-anchor="middle" font-family="var(--mono)">peak ₹34.7L</text>
+    </svg>`;
+})();
+</script>
+</body>
+</html>
